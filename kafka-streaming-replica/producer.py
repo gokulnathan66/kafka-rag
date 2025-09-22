@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Kafka Producer - Streams movie rating data to Kafka
-Based on the original data-streams project
+Kafka Producer - Streams book rating data to Kafka
+Adapted for books.csv streaming
 """
 
 import csv
@@ -9,71 +9,48 @@ import json
 import time
 import argparse
 from kafka_utils import wait_for_kafka, create_topic, create_producer
+from config import DEFAULT_BOOK_TOPIC, DEFAULT_STREAM_DELAY, BOOKS_FILE
 import logging
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-class MovieRatingProducer:
-    def __init__(self, topic_name="movie-ratings", stream_delay=2.0):
+class BookRatingProducer:
+    def __init__(self, topic_name=DEFAULT_BOOK_TOPIC, stream_delay=DEFAULT_STREAM_DELAY):
         self.topic_name = topic_name
         self.stream_delay = stream_delay
-        self.movies_dict = {}
         self.producer = None
         
-    def load_movies(self):
-        """Load movie data into memory for enrichment"""
-        try:
-            with open('data/movies.csv', 'r') as file:
-                csv_reader = csv.DictReader(file)
-                for row in csv_reader:
-                    movie_id = row['movieId']
-                    self.movies_dict[movie_id] = {
-                        'movieId': movie_id,
-                        'title': row['title'],
-                        'genres': row['genres'].split('|') if row['genres'] else []
-                    }
-            logger.info(f"Loaded {len(self.movies_dict)} movies")
-        except FileNotFoundError:
-            logger.error("movies.csv file not found in data/ directory")
-            raise
-        except Exception as e:
-            logger.error(f"Error loading movies: {e}")
-            raise
-    
-    def generate_rating_messages(self):
-        """Generator that yields enriched rating messages"""
+    def generate_book_messages(self):
+        """Generator that yields book rating messages"""
         while True:  # Infinite loop for continuous streaming
             try:
-                with open('data/ratings.csv', 'r') as file:
+                with open(BOOKS_FILE, 'r', encoding='utf-8') as file:
                     csv_reader = csv.DictReader(file)
                     for row in csv_reader:
-                        movie_id = row['movieId']
-                        
-                        # Enrich rating with movie information
+                        # Create enriched book message
                         message = {
+                            'bookId': row['bookId'],
                             'userId': row['userId'],
-                            'movie': self.movies_dict.get(movie_id, {
-                                'movieId': movie_id,
-                                'title': 'Unknown Movie',
-                                'genres': []
-                            }),
                             'rating': float(row['rating']),
-                            'timestamp': int(row['timestamp'])
+                            'timestamp': int(row['timestamp']),
+                            'title': row['title'],
+                            'message_type': 'book_rating',
+                            'stream_timestamp': int(time.time())
                         }
                         yield message
                         
             except FileNotFoundError:
-                logger.error("ratings.csv file not found in data/ directory")
+                logger.error(f"Books file not found: {BOOKS_FILE}")
                 break
             except Exception as e:
-                logger.error(f"Error reading ratings: {e}")
+                logger.error(f"Error reading books: {e}")
                 break
     
     def start_streaming(self):
         """Start the streaming process"""
-        logger.info("Starting Kafka producer...")
+        logger.info("Starting Kafka Book Producer...")
         
         # Wait for Kafka to be ready
         if not wait_for_kafka():
@@ -91,15 +68,13 @@ class MovieRatingProducer:
             logger.error("Failed to create Kafka producer")
             return
         
-        # Load movie data
-        self.load_movies()
-        
         # Start streaming
-        logger.info(f"Starting to stream data to topic '{self.topic_name}' with {self.stream_delay}s delay")
+        logger.info(f"Starting to stream book data to topic '{self.topic_name}' with {self.stream_delay}s delay")
+        logger.info("Press Ctrl+C to stop streaming...")
         
         try:
             message_count = 0
-            for message in self.generate_rating_messages():
+            for message in self.generate_book_messages():
                 # Send message to Kafka
                 future = self.producer.send(self.topic_name, value=message)
                 
@@ -108,9 +83,9 @@ class MovieRatingProducer:
                     record_metadata = future.get(timeout=10)
                     message_count += 1
                     
-                    # Log every 10th message
-                    if message_count % 10 == 0:
-                        logger.info(f"Sent {message_count} messages. Latest: User {message['userId']} rated '{message['movie']['title']}' - {message['rating']}/5.0")
+                    # Log every 100th message
+                    if message_count % 100 == 0:
+                        logger.info(f"Sent {message_count} messages. Latest: User {message['userId']} rated '{message['title'][:50]}...' - {message['rating']}/5.0")
                     
                 except Exception as e:
                         logger.error(f"Failed to send message: {e}")
@@ -128,9 +103,9 @@ class MovieRatingProducer:
                 logger.info("Producer closed")
 
 def main():
-    parser = argparse.ArgumentParser(description="Kafka Movie Rating Producer")
-    parser.add_argument("--topic", default="movie-ratings", help="Kafka topic name")
-    parser.add_argument("--delay", type=float, default=2.0, 
+    parser = argparse.ArgumentParser(description="Kafka Book Rating Producer")
+    parser.add_argument("--topic", default=DEFAULT_BOOK_TOPIC, help="Kafka topic name")
+    parser.add_argument("--delay", type=float, default=DEFAULT_STREAM_DELAY, 
                        help="Delay between messages in seconds (0.1-10.0)")
     
     args = parser.parse_args()
@@ -140,9 +115,8 @@ def main():
         logger.error("Delay must be between 0.1 and 10.0 seconds")
         return
     
-    producer = MovieRatingProducer(topic_name=args.topic, stream_delay=args.delay)
+    producer = BookRatingProducer(topic_name=args.topic, stream_delay=args.delay)
     producer.start_streaming()
 
 if __name__ == "__main__":
     main()
-
