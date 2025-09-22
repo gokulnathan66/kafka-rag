@@ -72,3 +72,5 @@ temp/
 .Trashes
 ehthumbs.db
 Thumbs.db
+qdrant_storage/
+qdrant_storage*
