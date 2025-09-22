@@ -1,0 +1,99 @@
+# RAG-Based Kafka Event Tagging System - Environment Configuration
+
+# =============================================================================
+# KAFKA CONFIGURATION
+# =============================================================================
+KAFKA_BOOTSTRAP_SERVERS=localhost:9092
+KAFKA_RAW_EVENTS_TOPIC=raw-events
+KAFKA_TAGGED_EVENTS_TOPIC=tagged-events
+KAFKA_CONSUMER_GROUP=rag-tagger-group
+
+# =============================================================================
+# AI/ML CONFIGURATION
+# =============================================================================
+# Google Gemini API Key (REQUIRED for AI tagging)
+# Get from: https://makersuite.google.com/app/apikey
+GEMINI_API_KEY=your_gemini_api_key_here
+
+# OpenAI API Key (Optional - fallback)
+# Get from: https://platform.openai.com/api-keys
+OPENAI_API_KEY=your_openai_api_key_here
+
+# =============================================================================
+# VECTOR DATABASE CONFIGURATION
+# =============================================================================
+QDRANT_HOST=localhost
+QDRANT_PORT=6333
+QDRANT_COLLECTION_NAME=event_embeddings
+
+# =============================================================================
+# APPLICATION SETTINGS
+# =============================================================================
+LOG_LEVEL=INFO
+EMBEDDING_MODEL=all-MiniLM-L6-v2
+MAX_SIMILAR_EVENTS=5
+
+# =============================================================================
+# REAL-TIME DATA SOURCE API KEYS (Optional)
+# =============================================================================
+
+# Alpha Vantage (Free stock market data)
+# Get from: https://www.alphavantage.co/support/#api-key
+# Free tier: 5 API requests per minute, 500 requests per day
+ALPHA_VANTAGE_API_KEY=your_alpha_vantage_api_key_here
+
+# OpenWeatherMap (Free weather data)
+# Get from: https://openweathermap.org/api
+# Free tier: 1,000 API calls per day
+OPENWEATHER_API_KEY=your_openweather_api_key_here
+
+# Finnhub (Free stock market data)
+# Get from: https://finnhub.io/register
+# Free tier: 60 API calls per minute
+FINNHUB_API_KEY=your_finnhub_api_key_here
+
+# Financial Modeling Prep (Free financial data)
+# Get from: https://site.financialmodelingprep.com/developer/docs
+# Free tier: 250 API calls per day
+FMP_API_KEY=your_fmp_api_key_here
+
+# =============================================================================
+# DATABASE CONFIGURATION (Optional - for future use)
+# =============================================================================
+POSTGRES_HOST=localhost
+POSTGRES_PORT=5432
+POSTGRES_DB=kafka_events
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=password
+
+# =============================================================================
+# REAL-TIME STREAMING CONFIGURATION
+# =============================================================================
+
+# Stream health monitoring interval (seconds)
+STREAM_HEALTH_CHECK_INTERVAL=30
+
+# Maximum silence duration before marking stream as unhealthy (minutes)
+STREAM_MAX_SILENCE_MINUTES=5
+
+# Default polling intervals for REST APIs (seconds)
+STOCK_POLLING_INTERVAL=60
+WEATHER_POLLING_INTERVAL=300
+CRYPTO_POLLING_INTERVAL=30
+
+# WebSocket reconnection settings
+WEBSOCKET_RECONNECT_ATTEMPTS=5
+WEBSOCKET_RECONNECT_DELAY=10
+
+# =============================================================================
+# DEVELOPMENT/TESTING SETTINGS
+# =============================================================================
+
+# Mock data generation interval (seconds)
+MOCK_DATA_INTERVAL=10
+
+# Enable debug logging for streams
+STREAM_DEBUG_LOGGING=false
+
+# Test mode (uses mock data instead of real APIs)
+TEST_MODE=false

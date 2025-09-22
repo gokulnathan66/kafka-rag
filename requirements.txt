@@ -12,3 +12,6 @@ uvicorn
 pydantic
 numpy
 scikit-learn
+websocket-client
+requests
+schedule
